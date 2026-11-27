@@ -11,7 +11,7 @@
   'use strict';
 
   /* ← כאן מדביקים את ה-Client ID מ-Google Cloud. ריק = כבוי. */
-  var CLIENT_ID = '';
+  var CLIENT_ID = '767866030660-jompglm87gjita2rbhs079hok1imih89.apps.googleusercontent.com';
 
   if (!CLIENT_ID) return;
   if (window.claude && window.claude.use) return;           // בתוך Claude יש סנכרון משלו
