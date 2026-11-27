@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
 </head>
 <body>
 <title>מצפן למדריכים קליניים התנסות שלב א׳ מסלול אקדמי</title>
@@ -23,13 +24,13 @@
   --f-hand:"Amatic SC","Assistant",cursive;
   --radius:14px;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme: dark) and (max-width:0px){:root:not([data-theme="light"]){
   --bg:#17151E; --surface:#221F2C; --surface-2:#1C1A25; --ink:#EEEAF7; --muted:#ADA6C2; --line:#363047;
   --purple:#B9A1E6; --purple-soft:#2D2642; --teal:#5CC9D3; --teal-soft:#173338; --green:#78CC90; --green-soft:#1C3324;
   --warn:#F08D74; --warn-soft:#3A221D; --amber:#E6B95A; --amber-soft:#352B17;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);
   --map-filter:brightness(.84) saturate(.92); --logo-bg:#F4F2F8; color-scheme:dark}}
-:root[data-theme="dark"]{
+:root[data-theme="always-light-disabled"]{
   --bg:#17151E; --surface:#221F2C; --surface-2:#1C1A25; --ink:#EEEAF7; --muted:#ADA6C2; --line:#363047;
   --purple:#B9A1E6; --purple-soft:#2D2642; --teal:#5CC9D3; --teal-soft:#173338; --green:#78CC90; --green-soft:#1C3324;
   --warn:#F08D74; --warn-soft:#3A221D; --amber:#E6B95A; --amber-soft:#352B17;
@@ -290,6 +291,7 @@ body.wide .simstone .st{font-size:1.15cqw}
 @media (max-width:899px){.top{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:center}.titles{display:contents}.logo{grid-column:1;grid-row:1/3;align-self:center;padding:4px 6px;border-radius:10px}.logo img{height:34px}.titles h1{grid-column:2;grid-row:1}.titles>p:not(.credit){grid-column:2;grid-row:2;margin:0}.titles p.credit{grid-column:1/-1;margin-top:8px;font-size:clamp(.68rem,2.95vw,.84rem)}.syncpill{grid-column:1/-1;justify-self:start}.nav{grid-column:1/-1;margin-top:8px}}
 body:not(.wide) .fixlbl{font-size:2.05cqw}
 body.wide .fixlbl{font-size:1.22cqw}
+:root{color-scheme:light}html,body{background:#F2F0F6}
 </style>
 
 <div class="app" dir="rtl" lang="he">
@@ -327,7 +329,7 @@ body.wide .fixlbl{font-size:1.22cqw}
     </div>
     </div>
 
-    <p class="foot">הכלי מבוסס על ה־Playbook לשלב א׳ (אוקטובר 2026), מותאם למסלול האקדמי לפי סילבוס הקורס ״בריאות וחולי המבוגר – קליני א׳״ (0162.2236, תשפ״ז) ולוח המחזור. הוא אינו מחליף סילבוס, נוהל מוסדי או טופס הערכה רשמי. במקרה של סתירה, הסילבוס והנהלים הם המקור המחייב. <span class="ver">· גרסה 1.4</span></p>
+    <p class="foot">הכלי מבוסס על ה־Playbook לשלב א׳ (אוקטובר 2026), מותאם למסלול האקדמי לפי סילבוס הקורס ״בריאות וחולי המבוגר – קליני א׳״ (0162.2236, תשפ״ז) ולוח המחזור. הוא אינו מחליף סילבוס, נוהל מוסדי או טופס הערכה רשמי. במקרה של סתירה, הסילבוס והנהלים הם המקור המחייב. <span class="ver">· גרסה 1.5</span></p>
   </main>
 </div>
 
