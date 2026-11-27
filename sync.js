@@ -82,11 +82,50 @@
   }
 
   /* ---------- המסך האחרון (המיקום שבו עצרה) ---------- */
+  /* מיקום מדויק לכל דף (הסבה / אקדמי): המסך הפתוח, הגלילה בתוכו ובדף, והקטעים הפתוחים */
+  var PAGE = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  var RESTORE_KEY = 'matzpenRestore';
   function curView() { return (location.hash || '').replace(/^#/, ''); }
+  function shBody() { return document.getElementById('sh-body'); }
+  function curPos() {
+    var v = curView(), b = shBody(), p = { v: v, sy: Math.round(window.scrollY || 0) };
+    if (v && b) {
+      p.st = Math.round(b.scrollTop || 0);
+      var d = []; [].forEach.call(b.querySelectorAll('details'), function (el, i) { if (el.open) d.push(i); }); p.d = d;
+    }
+    return p;
+  }
+  function posOf(obj, page) {                     // תאימות לאחור: גרסה קודמת שמרה רק view
+    if (!obj) return null;
+    if (obj.pos && obj.pos[page]) return obj.pos[page];
+    return obj.view ? { v: obj.view } : null;
+  }
+  var lastPosJson = '';
   function watchView() {
     var m = meta(); if (!m.owner || !token) return;
-    var v = curView();
-    if (v !== (m.view || '')) { m.view = v; m.viewDirty = true; setMeta(m); schedulePush(); }
+    var p = curPos(), j = JSON.stringify(p);
+    if (j === lastPosJson) return;
+    lastPosJson = j;
+    m.pos = m.pos || {};
+    if (JSON.stringify(m.pos[PAGE] || {}) === j) return;
+    m.pos[PAGE] = p; m.view = p.v; m.viewDirty = true; setMeta(m);
+    clearTimeout(pushTimer); pushTimer = setTimeout(function () { push().catch(function () {}); }, 1500);
+  }
+  function applyRestore() {                       // אחרי טעינה: קטעים פתוחים + גלילה
+    var p = jrd(SS, RESTORE_KEY, null); if (!p) return;
+    rm(SS, RESTORE_KEY);
+    var tries = 0;
+    (function go() {
+      var b = shBody();
+      if (p.v && (!b || (location.hash || '') !== '#' + p.v || !b.children.length) && tries++ < 20) return setTimeout(go, 150);
+      if (p.v && b) {
+        var ds = b.querySelectorAll('details');
+        if (p.d) [].forEach.call(ds, function (el, i) { el.open = p.d.indexOf(i) >= 0; });
+        if (p.st) b.scrollTop = p.st;
+      }
+      if (p.sy) window.scrollTo(0, p.sy);
+      lastPosJson = JSON.stringify(curPos());
+    })();
   }
 
   /* ---------- Google Identity Services ---------- */
@@ -157,21 +196,23 @@
     var m = meta();
     if (!token || !m.owner || !isDirty(m)) return Promise.resolve('same');
     var sent = {}; Object.keys(m.dirty || {}).forEach(function (k) { sent[k] = m.dirty[k]; });
-    var local = snapshot(), view = m.view || '';
+    var local = snapshot(), view = m.view || '', posJson = JSON.stringify(m.pos || {});
     status('busy');
     pushing = remote(false).then(function (f) {
-      var out = local, merged = false;
+      var out = local, merged = false, pos = {};
       if (f && f.obj && f.updated > (meta().base || 0)) {          // מכשיר אחר שמר מאז הסנכרון האחרון
         out = {}; Object.keys(f.obj.data).forEach(function (k) { out[k] = f.obj.data[k]; });
         Object.keys(sent).forEach(function (k) { if (k in local) out[k] = local[k]; else delete out[k]; });
+        Object.keys(f.obj.pos || {}).forEach(function (pg) { pos[pg] = f.obj.pos[pg]; });
         merged = true;
       }
-      var obj = { app: APP_ID, date: Date.now(), updated: Math.max(Date.now(), (f && f.updated || 0) + 1), view: view, data: out };
+      var mine = JSON.parse(posJson); Object.keys(mine).forEach(function (pg) { pos[pg] = mine[pg]; });
+      var obj = { app: APP_ID, date: Date.now(), updated: Math.max(Date.now(), (f && f.updated || 0) + 1), view: view, pos: pos, data: out };
       return upload(f && f.id, obj).then(function (id) {
         var mm = meta();
         mm.fileId = id; mm.base = obj.updated;
         Object.keys(sent).forEach(function (k) { if (mm.dirty && mm.dirty[k] === sent[k]) delete mm.dirty[k]; });
-        if ((mm.view || '') === view) mm.viewDirty = false;
+        if (JSON.stringify(mm.pos || {}) === posJson) { mm.viewDirty = false; mm.pos = pos; }
         setMeta(mm);
         if (merged) { applyData(out, true); status('newer'); } else status('ok');
       });
@@ -227,7 +268,7 @@
           if (choice === 'drive') return finish(u, f);
           if (choice === 'wipe') { wipe(); return finish(u, f); }
           var all = {}; pbKeys().forEach(function (k) { all[k] = 1; });     // 'device': להעלות את מה שבמכשיר
-          setMeta({ owner: u.id, email: u.email, base: f ? f.updated : 0, dirty: all, seq: 1, view: curView() });
+          setMeta({ owner: u.id, email: u.email, base: f ? f.updated : 0, dirty: all, seq: 1, view: curView(), pos: (function () { var o = (f && f.obj && f.obj.pos) || {}; o[PAGE] = curPos(); return o; })(), viewDirty: true });
           push().then(function () { reload(curView()); }, function () { ui.busy(false); ui.err('השמירה ל-Drive נכשלה. נסי שוב.'); });
         });
         return;
@@ -236,15 +277,18 @@
     });
   }
   function finish(u, f) {
-    var view = curView();
-    if (f && f.obj) { applyData(f.obj.data, false); if (!view) view = f.obj.view || ''; }
-    setMeta({ owner: u.id, email: u.email, base: f ? f.updated : 0, view: view });
-    reload(view);
+    var p = (f && f.obj && posOf(f.obj, PAGE)) || curPos();                  // המיקום האחרון שנשמר לדף הזה
+    if (f && f.obj) applyData(f.obj.data, false);
+    var all = (f && f.obj && f.obj.pos) || {}; all[PAGE] = p;
+    setMeta({ owner: u.id, email: u.email, base: f ? f.updated : 0, view: p.v || '', pos: all });
+    wr(SS, RESTORE_KEY, JSON.stringify(p));
+    reload(p.v || '');
   }
 
   /* ---------- יציאה ---------- */
   function logout() {
-    bar.btn.disabled = true; status('busy');
+    watchView();                                             // המיקום ברגע היציאה (גם מתוך טופס פתוח)
+    bar.btn.disabled = true; if (bar.fab) bar.fab.disabled = true; status('busy');
     clearTimeout(pushTimer);
     var done = function () {
       var t = token; token = null;
@@ -254,7 +298,7 @@
       reload('');
     };
     push().then(function () { if (isDirty()) return push(); }).then(done, function () {
-      bar.btn.disabled = false;
+      bar.btn.disabled = false; if (bar.fab) bar.fab.disabled = false;
       status(isDirty() ? 'err' : 'ok');
       bar.lab.textContent = 'לא ניתן לשמור ב-Drive כרגע, ולכן לא יצאנו (כדי לא לאבד נתונים). בדקי חיבור ונסי שוב.';
     });
@@ -264,7 +308,9 @@
   function onHide() {
     if (reloading || !meta().owner) return;
     watchView();
-    if (!isDirty()) wipe();
+    if (isDirty()) push().catch(function () {});             // ניסיון אחרון (המיקום נשמר בדרך כלל כבר קודם)
+    var m = meta();
+    if (!(m.dirty && Object.keys(m.dirty).length)) wipe();   // נתונים שלא נשמרו נשארים; מיקום בלבד לא מעכב ניקוי
   }
 
   /* ---------- UI ---------- */
@@ -278,6 +324,8 @@
     '#mz-gate a{color:var(--muted,#655F7A)}' +
     '#mz-bar{grid-column:1/-1;margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.8rem;color:var(--muted,#655F7A)}' +
     '#mz-bar button{border:1px solid var(--line,#E1DBEB);background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-weight:700;color:var(--purple,#6B4BA1);cursor:pointer}' +
+    '#mz-fab{display:none;position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:55;border:1px solid var(--line,#E1DBEB);background:#fff;color:var(--purple,#6B4BA1);border-radius:999px;padding:7px 14px;font:inherit;font-weight:800;font-size:.85rem;box-shadow:0 4px 14px rgba(40,25,80,.18);cursor:pointer}' +
+    'body:has(#sheet.on) #mz-fab{display:block}' +
     'html.mz-locked body{overflow:hidden}';
   function el(tag, attrs, text) { var e = document.createElement(tag); for (var a in attrs || {}) e.setAttribute(a, attrs[a]); if (text) e.textContent = text; return e; }
 
@@ -337,6 +385,8 @@
       }).catch(function () { status('relogin'); });
     };
     box.appendChild(bar.lab); box.appendChild(bar.re); box.appendChild(bar.btn); host.appendChild(box);
+    bar.fab = el('button', { type: 'button', id: 'mz-fab', title: 'שמירה ב-Drive ויציאה' }, 'יציאה');   // נראה גם כשטופס פתוח
+    bar.fab.onclick = logout; document.body.appendChild(bar.fab);
     var pill = document.getElementById('syncpill');
     if (pill) { pill.className = 'syncpill cloud'; pill.textContent = '✓ נשמר ב-Google Drive שלך'; pill.title = 'מחוברת כ-' + (m.email || '') + '. הנתונים נמחקים מהמכשיר ביציאה.'; }
     try { var b = document.getElementById('bkbanner'); if (b) b.hidden = true; } catch (e) {}
@@ -358,7 +408,7 @@
     }[s] || '';
     if (s === 'newer') {
       var r = el('button', { type: 'button' }, 'רענון התצוגה');
-      r.onclick = function () { reload(curView()); };
+      r.onclick = function () { wr(SS, RESTORE_KEY, JSON.stringify(curPos())); reload(curView()); };
       bar.lab.appendChild(document.createTextNode(' ')); bar.lab.appendChild(r);
     }
   }
@@ -372,7 +422,8 @@
       token = s.token;
       buildBar(m); status(isDirty(m) ? 'busy' : 'ok');
       if (isDirty(m)) schedulePush(); else checkRemote();
-      setInterval(watchView, 1500);
+      applyRestore();
+      setTimeout(function () { setInterval(watchView, 1500); }, 3500);   // לא לדרוס את המיקום לפני שהשחזור הסתיים
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'hidden') { watchView(); if (isDirty()) push().catch(function () {}); }
         else if (sess()) checkRemote();
