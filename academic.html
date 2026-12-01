@@ -329,7 +329,7 @@ body.wide .fixlbl{font-size:1.22cqw}
     </div>
     </div>
 
-    <p class="foot">הכלי מבוסס על ה־Playbook לשלב א׳ (אוקטובר 2026), מותאם למסלול האקדמי לפי סילבוס הקורס ״בריאות וחולי המבוגר – קליני א׳״ (0162.2236, תשפ״ז) ולוח המחזור. הוא אינו מחליף סילבוס, נוהל מוסדי או טופס הערכה רשמי. במקרה של סתירה, הסילבוס והנהלים הם המקור המחייב. <span class="ver">· גרסה 1.5</span></p>
+    <p class="foot">הכלי מבוסס על ה־Playbook לשלב א׳ (אוקטובר 2026), מותאם למסלול האקדמי לפי סילבוס הקורס ״בריאות וחולי המבוגר – קליני א׳״ (0162.2236, תשפ״ז) ולוח המחזור. הוא אינו מחליף סילבוס, נוהל מוסדי או טופס הערכה רשמי. במקרה של סתירה, הסילבוס והנהלים הם המקור המחייב.<span class="ver">· גרסה 1.9</span></p>
   </main>
 </div>
 
@@ -339,6 +339,15 @@ body.wide .fixlbl{font-size:1.22cqw}
   <div class="sh-body" id="sh-body"></div>
 </section>
 <script>
+/* save/share a printable file reliably on phones and computers */
+window.__saveFile=async function(doc,fn,b,shortMsg){
+ if(/[^\x00-\x7F]/.test(fn))fn='matzpen-form-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.html';
+ const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+ try{const file=new File([doc],fn,{type:'text/html'});
+  if(isMobile&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fn});b.textContent='✓ נשמר / נשלח';return}}catch(err){if(err&&err.name==='AbortError')return}
+ try{const u=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+  b.textContent=isMobile?'✓ ירד לתיקיית ההורדות (אפליקציית הקבצים ← הורדות)':'✓ ירד לתיקיית ההורדות (Downloads) במחשב'}catch(err){b.textContent='השמירה לא הצליחה. נסי "הדפסה" ← "שמירה כ-PDF"'}};
+
 const COLORS={purple:'#6B4BA1',teal:'#0F8793',green:'#3B8F55',blue:'#3F7FC4',gold:'#B8892A'};
 const WEEKS=[
 {n:1,color:'purple',title:'כניסה בטוחה לשדה הקליני',label:['כניסה בטוחה','לשדה הקליני'],
@@ -1787,7 +1796,7 @@ function ganttList(){const plain=['תכניות טיפול','הערכות','סי
   const doc=`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${e(FORMS[id].title)} - ${e(name)}</title><style>body{font-family:Assistant,Arial,sans-serif;max-width:800px;margin:20px auto;padding:0 16px;color:#000}${css.replace(/#printarea /g,'')}</style></head><body onload="setTimeout(()=>print(),300)">${build(id,name)}</body></html>`;
   const fn=`${FORMS[id].title}-${name}`.replace(/[^\p{L}\p{N}]+/gu,'-')+'.html';
   try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:doc});b.textContent='הקובץ נשמר. פתחי אותו והדפיסי';return}}catch(err){if(err&&err.code==='declined')return}
-  try{const u=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=fn;a.click();b.textContent='הקובץ נשמר. פתחי אותו והדפיסי'}catch(err){}
+  await window.__saveFile(doc,fn,b);
  });
 })();
 
@@ -1812,6 +1821,7 @@ function ganttList(){const plain=['תכניות טיפול','הערכות','סי
 .docf blockquote{margin:0}
 .docf .vf-line{border:0;border-bottom:1px solid #333;background:#faf8ff;font:inherit;padding:1px 4px;min-width:90px;width:auto;max-width:100%;color:#1a237e}
 .docf tr.vf-miss>td{background:#fde2e1!important}.docf .vf-line.vf-miss{background:#fde2e1!important;outline:2px solid #c62828}
+.docf .vf-paper{background:#fff6d6!important;outline:2px solid #e6b95a;font-weight:700}
 .docf .vf-auto{background:#eaf6ee!important;font-weight:700;color:#1b5e20}
 .docf .vf-ex{min-height:4.4em;text-indent:5.6em;line-height:2em}
 .docf .vf-exw{position:relative}.docf .vf-exl{position:absolute;right:7px;top:6px;pointer-events:none;line-height:1.6em;z-index:1}
@@ -1893,8 +1903,8 @@ function ganttList(){const plain=['תכניות טיפול','הערכות','סי
   const names=Object.keys(S.rec);
   let h=`<div class="trk-add"><input id="f-name" list="f-names" placeholder="שם או ראשי תיבות של סטודנט/ית" value="${esc(name)}" maxlength="40" aria-label="סטודנט/ית"><datalist id="f-names">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button class="btn" type="button" id="f-load">פתיחה</button></div>`;
   if(!name){h+=`<div class="note">הקלידי שם או ראשי תיבות ולחצי ״פתיחה״ כדי למלא טופס לסטודנט/ית. ${names.length?'טפסים שמורים: '+names.map(esc).join(', '):''}</div>`;body.innerHTML=h;bindName();return}
-  h+=`<p class="vf-hint">ממלאים בשורות ובתיבות. בעמודות ״עבר / לא עבר״ לוחצים על התא לסימון ✓. במשפטים עם אפשרויות (כמו כן / לא) לוחצים על המילה כדי להקיף אותה.</p><div class="docf" id="docf">${D.html}</div><div class="calc" id="vf-calc"></div>
-   <div class="frm-act">${D.auto?'<button class="btn" type="button" id="vf-calcbtn">חישוב ציון ובדיקת השלמה</button>':''}<button class="btn" type="button" id="vf-printbtn">הדפסה</button><button class="btn ghost" type="button" id="vf-file">שמירה כקובץ להדפסה</button><button class="btn ghost" type="button" id="vf-clear">ניקוי הטופס</button></div>`;
+  h+=`<p class="vf-hint">ממלאים בשורות ובתיבות. בעמודות ״עבר / לא עבר״ לוחצים על התא לסימון ✓. במשפטים עם אפשרויות (כמו כן / לא) לוחצים על המילה כדי להקיף אותה. <b>הטופס נשמר בכלי אוטומטית</b> בזמן שממלאים. "שמירה כקובץ / שליחה" יוצר עותק לשמירה בטלפון או במחשב, או לשליחה במייל ובוואטסאפ.</p><div class="docf" id="docf">${D.html}</div><div class="calc" id="vf-calc"></div>
+   <div class="frm-act">${D.auto?'<button class="btn" type="button" id="vf-calcbtn">חישוב ציון ובדיקת השלמה</button>':''}<button class="btn" type="button" id="vf-printbtn">הדפסה</button><button class="btn ghost" type="button" id="vf-file">שמירה כקובץ / שליחה</button><button class="btn ghost" type="button" id="vf-clear">ניקוי הטופס</button></div>`;
   body.innerHTML=h;bindName();const root=document.getElementById('docf');prepare(root);const r=S.rec[name]||(S.rec[name]={});
   /* prefill student name line once */
   if(!Object.keys(r).length){const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let tn=null;while(tw.nextNode()){if(/שם הסטודנט/.test(tw.currentNode.nodeValue)){tn=tw.currentNode;break}}if(tn){let x=null;const all=[...root.querySelectorAll('input.vf-line')];x=all.find(i=>tn.compareDocumentPosition(i)&Node.DOCUMENT_POSITION_FOLLOWING);if(x)r[x.dataset.i]=name}}
@@ -1902,6 +1912,7 @@ function ganttList(){const plain=['תכניות טיפול','הערכות','סי
   const A=autoFields(root,D.auto);
   fill(root,r);const save=()=>{S.last=name;store.set(formKey(id),S);calc()};
   const calc=()=>{const c=document.getElementById('vf-calc');if(!D.auto){c.hidden=true;return}const x=scoreSum(root);
+   if(A.paper&&A.paper.value.trim()===''&&FORMS.paper&&FORMS.paper.fields){const pr=(store.get(formKey('paper'),{rec:{}}).rec||{})[name];if(pr){const ps=FORMS.paper.fields.filter(x=>x.t==='pts');const done=ps.filter(x=>pr[x.k]!==undefined&&pr[x.k]!=='').length;if(done===ps.length&&ps.length){const tot=ps.reduce((a,x)=>a+(+pr[x.k]||0),0);A.paper.value=String(tot);r[A.paper.dataset.i]=String(tot);S.last=name;store.set(formKey(id),S);A.paper.dataset.from='paper'}}}
    const N=D.auto==='univ'?20:30;const R=v=>Math.floor(v+0.5+1e-9);const ev=x.n===x.tot&&x.tot?R(x.s/N*10):null;const pv=A.paper&&A.paper.value.trim()!==''?parseFloat(A.paper.value):null;
    const w=ev!=null&&pv!=null&&!isNaN(pv)?R(ev*0.85+pv*0.15):null;const f1=v=>v==null?'':String(Math.floor(v+0.5+1e-9));
    const set=(el,v)=>{if(!el)return;const s=f1(v);if(el.value!==s){el.value=s;r[el.dataset.i]=s;S.last=name;store.set(formKey(id),S)}};
@@ -1911,13 +1922,13 @@ function ganttList(){const plain=['תכניות טיפול','הערכות','סי
    let h=`<div><b>היגדים שמולאו:</b> ${x.n} מתוך ${x.tot} · <b>סך הנקודות:</b> ${x.s}</div>`;
    if(x.n<x.tot)h+=`<div class="bad">חסרים ציונים ב־${x.tot-x.n} היגדים. לחצי ״חישוב ציון ובדיקת השלמה״ כדי לראות אילו.</div>`;
    h+=`<div><b>ציון מסכם התנסות</b> (סך הנקודות ÷ ${N} × 10): ${ev!=null?f1(ev)+' ('+band(ev)+')':'יחושב כשכל ההיגדים ימולאו'}</div>`;
-   h+=`<div><b>ציון העבודה:</b> ${pv!=null&&!isNaN(pv)?pv:'הקלידי אותו בטופס, בשורה '+(D.auto==='univ'?'״ציון עבודה סופית״':'״ציון מסכם עבודה״')}</div>`;
+   h+=`<div><b>ציון העבודה:</b> ${pv!=null&&!isNaN(pv)?pv+(A.paper&&A.paper.dataset.from==='paper'?' (נלקח מטופס ״ניקוד עבודה מסכמת״)':''):'<span class="bad">עדיין לא הוקלד.</span> הקלידי אותו בשורה '+(D.auto==='univ'?'״ציון עבודה סופית״':'״ציון מסכם עבודה״')+' <button type="button" class="chip" id="vf-gopaper">מעבר לשורה ←</button>'}</div>`;
    h+=`<div><b>ציון סופי משוקלל</b> (85% התנסות + 15% עבודה): ${w!=null?f1(w):'יחושב אוטומטית'}</div>`;
    if(fails)h+=`<div class="bad">יש סימון ״לא עבר״ בהתנהגות או בבטיחות: זהו תנאי הכרחי, והסטודנט/ית לא עבר/ה את ההתנסות.</div>`;
    if(ev!=null&&ev<70)h+=`<div class="bad">ציון מסכם התנסות מתחת ל־70: לא עובר.</div>`;
    if(w!=null&&w<70)h+=`<div class="bad">ציון סופי משוקלל מתחת ל־70: לא עובר.</div>`;
    h+=`<div style="color:var(--muted);font-size:.85rem">הציונים בטופס מחושבים וממולאים אוטומטית. הציון הסופי ניתן בכפוף להשלמת כל דרישות שלב א׳.</div>`;
-   h+=`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><b>חישוב ידני, אם החישוב האוטומטי לא עובד:</b><ol style="margin:4px 1.2em 0 0;padding:0"><li>מחברים את ציוני כל ${N} ההיגדים.</li><li>ציון מסכם התנסות = סך הנקודות ÷ ${N} × 10 (כלומר סך הנקודות ÷ ${N/10}), ומעגלים.</li><li>ציון סופי משוקלל = ציון מסכם התנסות (המעוגל) × 0.85 + ציון העבודה × 0.15, ומעגלים.</li><li>עיגול: מ־0.5 ומעלה מעגלים למעלה (93.5 ← 94), מתחת ל־0.5 מעגלים למטה (93.4 ← 93).</li></ol><span class="chips" style="margin-top:6px"><button type="button" class="chip" data-open="${D.auto==='univ'?'univforms':'gradeguide'}">ההנחיות המלאות לחישוב הציון ←</button></span></div>`;c.innerHTML=h};
+   h+=`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><b>חישוב ידני, אם החישוב האוטומטי לא עובד:</b><ol style="margin:4px 1.2em 0 0;padding:0"><li>מחברים את ציוני כל ${N} ההיגדים.</li><li>ציון מסכם התנסות = סך הנקודות ÷ ${N} × 10 (כלומר סך הנקודות ÷ ${N/10}), ומעגלים.</li><li>ציון סופי משוקלל = ציון מסכם התנסות (המעוגל) × 0.85 + ציון העבודה × 0.15, ומעגלים.</li><li>עיגול: מ־0.5 ומעלה מעגלים למעלה (93.5 ← 94), מתחת ל־0.5 מעגלים למטה (93.4 ← 93).</li></ol><span class="chips" style="margin-top:6px"><button type="button" class="chip" data-open="${D.auto==='univ'?'univforms':'gradeguide'}">ההנחיות המלאות לחישוב הציון ←</button></span></div>`;c.innerHTML=h;const gp=document.getElementById('vf-gopaper');if(gp&&A.paper)gp.onclick=()=>{A.paper.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>A.paper.focus(),400)}};
   const grow=t=>{if(t&&t.tagName==='TEXTAREA'){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}};root.querySelectorAll('textarea').forEach(grow);
   root.addEventListener('input',e=>{grow(e.target)});
   root.addEventListener('input',e=>{const t=e.target;if(!t.dataset.i)return;if(t.closest('td.vf-score')&&t.value!==''){let v=Math.round(+t.value);if(isNaN(v))v='';else v=Math.max(D.min??0,Math.min(10,v));if(String(v)!==t.value)t.value=v}r[t.dataset.i]=t.value;save()});
@@ -1936,8 +1947,8 @@ function ganttList(){const plain=['תכניות טיפול','הערכות','סי
   document.getElementById('vf-printbtn').onclick=()=>{pr.innerHTML='';const pa=document.getElementById('printarea');if(pa)pa.innerHTML='';pr.appendChild(staticCopy(root));try{window.print()}catch(e){}};
   document.getElementById('vf-file').onclick=async()=>{const doc=`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(D.title)} - ${esc(name)}</title><style>${st.textContent.replace(/@media print\{[\s\S]*$/,'')}body{margin:20px}</style></head><body onload="setTimeout(()=>print(),300)">${staticCopy(root).outerHTML}</body></html>`;
    const fn=`${D.title}-${name}`.replace(/[^\p{L}\p{N}]+/gu,'-')+'.html';const b=document.getElementById('vf-file');
-   try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:doc});b.textContent='הקובץ נשמר';return}}catch(err){if(err&&err.code==='declined')return}
-   try{const u=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=fn;a.click();b.textContent='הקובץ נשמר'}catch(err){}};
+   try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:doc});b.textContent='✓ ירד לתיקיית ההורדות במכשיר';return}}catch(err){if(err&&err.code==='declined')return}
+   await window.__saveFile(doc,fn,b);};
   const cl=document.getElementById('vf-clear');cl.onclick=()=>{if(cl.dataset.armed){S.rec[name]={};store.set(formKey(id),S);render(id);return}cl.dataset.armed=1;cl.textContent='לאשר ניקוי?';setTimeout(()=>{if(cl.isConnected){delete cl.dataset.armed;cl.textContent='ניקוי הטופס'}},3500)};
   function bindName(){const ld=()=>{const v=document.getElementById('f-name').value.trim();if(!v)return;name=v;S.last=name;if(!S.rec[name])S.rec[name]={};store.set(formKey(id),S);render(id)};
    document.getElementById('f-load').onclick=ld;document.getElementById('f-name').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ld()}}}
@@ -1951,7 +1962,7 @@ function ganttList(){const plain=['תכניות טיפול','הערכות','סי
    if(td){const tb=td.closest('table');const row=tb.rows[1];if(row){const c=row.cells[td.cellIndex];if(c){const ta=c.querySelector('textarea');if(ta){const x=document.createElement('input');x.className='vf-line';x.inputMode='decimal';x.dataset.i=ta.dataset.i;ta.replaceWith(x);o.paper=x}}}}
    const pS=ps.find(p=>txt(p)==='ציון מסכם');if(pS){const x=document.createElement('input');x.className='vf-line';x.size=8;x.dataset.i='auto-w';pS.appendChild(document.createTextNode(' '));pS.appendChild(x);o.weighted=x;
     const x2=document.createElement('span');x2.style.cssText='font-size:.85em;color:#555';x2.textContent='';}}
-  ro(o.eval);ro(o.weighted);return o}
+  if(o.paper){o.paper.classList.add('vf-paper');o.paper.placeholder='ציון העבודה';o.paper.inputMode='decimal'}ro(o.eval);ro(o.weighted);return o}
  const TIPS={
   behavior:{plus:['שמר/ה על סודיות ופרטיות המטופל לאורך ההתנסות.','הגיע/ה בזמן, בהופעה מקצועית ובמדים לפי הנהלים.','קיבל/ה משוב בפתיחות ויישם/ה אותו כבר במשמרת הבאה.','דיווח/ה ביוזמתו/ה על טעות ולקח/ה עליה אחריות.','פעל/ה לפי הקוד האתי וקיבל/ה הסכמה מדעת לפני טיפול.'],minus:['נדרשה תזכורת חוזרת לנעילת המחשב בסיום העבודה.','איחר/ה ללא הודעה מראש. נערכה שיחה ונקבע יעד לשיפור.','התקשה/תה לקבל משוב. הוגדר יעד ונקבעה בדיקה חוזרת.']},
   safety:{plus:['ביצע/ה זיהוי מטופל לפי הנוהל לפני כל התערבות.','הקפיד/ה על היגיינת ידיים לפי חמשת הרגעים.','דאג/ה לסביבה בטוחה: דפנות מורמות, מעצורים ופעמון בהישג יד.','בירר/ה אלרגיות לפני מתן תרופות.','השתמש/ה באמצעי מיגון בהתאם לנוהל.'],minus:['נצפה פער בזיהוי מטופל לפני מתן תרופה. תורגל שוב ונבדק.','נדרש חיזוק בשימוש באמצעי מיגון לפי סוג הבידוד.','נדרשה תזכורת לפינוי פסולת לפי הנוהל.']},
